@@ -1,0 +1,297 @@
+{% extends "base.html" %}
+{% block title %}Student Dashboard | Smart Campus{% endblock %}
+
+{% block content %}
+<!-- Hero Welcome Banner -->
+<div class="sc-hero-banner mb-4">
+  <div class="row align-items-center g-3 position-relative" style="z-index: 1;">
+    <div class="col-lg-8">
+      <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill mb-2"
+           style="background: rgba(255,255,255,0.16); font-size: 0.82rem;">
+        <i class="fa-regular fa-calendar"></i>
+        <span>{{ today_pretty }}</span>
+      </div>
+      <h2 class="fw-bold mb-1">Welcome back, {{ current_user.name }}!</h2>
+      <p class="mb-0 opacity-75">
+        {{ current_user.course }} • {{ current_user.semester }} • Student ID: {{ current_user.student_id }}
+      </p>
+    </div>
+    <div class="col-lg-4 text-lg-end">
+      <a href="{{ url_for('planner') }}" class="btn btn-light fw-semibold rounded-3 px-3 me-2">
+        <i class="fa-solid fa-plus me-1 text-primary"></i>Add Study Task
+      </a>
+      <a href="{{ url_for('timetable', day=today_day_name if today_day_name in days_order else 'All') }}"
+         class="btn btn-outline-light fw-semibold rounded-3 px-3">
+        <i class="fa-solid fa-clock me-1"></i>Today's Classes
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- KPI Summary Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="sc-card sc-card-hover sc-stat-card">
+      <div>
+        <div class="text-muted small fw-semibold mb-1">Today's Classes</div>
+        <div class="fs-2 fw-bold text-dark">{{ today_timetable|length }}</div>
+        <div class="small text-muted">{{ today_day_name }}</div>
+      </div>
+      <div class="sc-stat-icon sc-icon-navy">
+        <i class="fa-solid fa-chalkboard-user"></i>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="sc-card sc-card-hover sc-stat-card">
+      <div>
+        <div class="text-muted small fw-semibold mb-1">Pending Study Tasks</div>
+        <div class="fs-2 fw-bold text-dark">{{ pending_tasks_count }}</div>
+        <div class="small text-muted">{{ completed_tasks_count }} completed</div>
+      </div>
+      <div class="sc-stat-icon sc-icon-purple">
+        <i class="fa-solid fa-list-check"></i>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="sc-card sc-card-hover sc-stat-card">
+      <div>
+        <div class="text-muted small fw-semibold mb-1">Upcoming Events</div>
+        <div class="fs-2 fw-bold text-dark">{{ upcoming_events_count }}</div>
+        <div class="small text-muted">Scheduled on campus</div>
+      </div>
+      <div class="sc-stat-icon sc-icon-teal">
+        <i class="fa-solid fa-calendar-check"></i>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="sc-card sc-card-hover sc-stat-card">
+      <div>
+        <div class="text-muted small fw-semibold mb-1">Latest Notices</div>
+        <div class="fs-2 fw-bold text-dark">{{ latest_notices|length }}</div>
+        <div class="small text-muted">Recent announcements</div>
+      </div>
+      <div class="sc-stat-icon sc-icon-amber">
+        <i class="fa-solid fa-bullhorn"></i>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Left Column: Today's Timetable + Upcoming Events -->
+  <div class="col-lg-7 d-flex flex-column gap-4">
+    <!-- Today's Timetable -->
+    <div class="sc-card p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h5 class="fw-bold mb-0">Today's Timetable ({{ today_day_name }})</h5>
+          <small class="text-muted">Scheduled lectures and labs for today</small>
+        </div>
+        <a href="{{ url_for('timetable') }}" class="btn btn-sc-outline btn-sm">Full Week</a>
+      </div>
+
+      {% if today_timetable %}
+        <div class="d-flex flex-column gap-3">
+          {% for slot in today_timetable %}
+          <div class="sc-timetable-slot d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+              <div class="fw-bold text-dark">{{ slot.subject }}</div>
+              <div class="small text-muted">
+                <i class="fa-solid fa-user-tie me-1"></i>{{ slot.faculty }}
+                <span class="mx-2">•</span>
+                <i class="fa-solid fa-location-dot me-1"></i>{{ slot.classroom }}
+              </div>
+            </div>
+            <span class="sc-badge-soft badge-purple">
+              <i class="fa-regular fa-clock"></i>
+              {{ slot.start_time|format_time_12h }} – {{ slot.end_time|format_time_12h }}
+            </span>
+          </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="sc-empty-state py-4">
+          <div class="sc-empty-icon"><i class="fa-regular fa-calendar-xmark"></i></div>
+          <h6 class="fw-bold mb-1">No Classes Scheduled Today</h6>
+          <p class="text-muted small mb-0">Enjoy your free day or review your weekly schedule in My Timetable.</p>
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Upcoming Events -->
+    <div class="sc-card p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h5 class="fw-bold mb-0">Upcoming College Events</h5>
+          <small class="text-muted">Seminars, workshops, and campus activities</small>
+        </div>
+        <a href="{{ url_for('events') }}" class="btn btn-sc-outline btn-sm">View All</a>
+      </div>
+
+      {% if upcoming_events %}
+        <div class="row g-3">
+          {% for ev in upcoming_events %}
+          <div class="col-md-6">
+            <div class="border rounded-4 p-3 h-100 bg-light-subtle">
+              <div class="d-flex justify-content-between align-items-start mb-2">
+                <span class="sc-badge-soft badge-normal">{{ ev.category }}</span>
+                <small class="fw-semibold text-primary">{{ ev.event_date|format_date_pretty }}</small>
+              </div>
+              <h6 class="fw-bold mb-1">{{ ev.title }}</h6>
+              <div class="small text-muted mb-2">
+                <i class="fa-regular fa-clock me-1"></i>{{ ev.event_time|format_time_12h }}
+                <br>
+                <i class="fa-solid fa-location-dot me-1"></i>{{ ev.venue }}
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="sc-empty-state py-4">
+          <div class="sc-empty-icon"><i class="fa-regular fa-calendar"></i></div>
+          <h6 class="fw-bold mb-1">No Upcoming Events</h6>
+          <p class="text-muted small mb-0">Check back soon for new campus workshops and events.</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Right Column: Study Progress Chart + Due Soon Tasks + Latest Notices -->
+  <div class="col-lg-5 d-flex flex-column gap-4">
+    <!-- Study Progress Card -->
+    <div class="sc-card p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h5 class="fw-bold mb-0">Study Task Progress</h5>
+          <small class="text-muted">Your personal task breakdown</small>
+        </div>
+        <a href="{{ url_for('planner') }}" class="btn btn-sc-outline btn-sm">Open Planner</a>
+      </div>
+
+      {% if total_tasks_count > 0 %}
+        <div class="row align-items-center">
+          <div class="col-6">
+            <div style="height: 170px; position: relative;">
+              <canvas id="studentTaskChart"></canvas>
+            </div>
+          </div>
+          <div class="col-6">
+            <ul class="list-unstyled small mb-0 d-flex flex-column gap-2">
+              <li class="d-flex justify-content-between">
+                <span><i class="fa-solid fa-circle text-success me-1"></i> Completed</span>
+                <strong>{{ chart_stats.completed }}</strong>
+              </li>
+              <li class="d-flex justify-content-between">
+                <span><i class="fa-solid fa-circle text-danger me-1"></i> High Priority</span>
+                <strong>{{ chart_stats.high }}</strong>
+              </li>
+              <li class="d-flex justify-content-between">
+                <span><i class="fa-solid fa-circle text-warning me-1"></i> Medium</span>
+                <strong>{{ chart_stats.medium }}</strong>
+              </li>
+              <li class="d-flex justify-content-between">
+                <span><i class="fa-solid fa-circle text-primary me-1"></i> Low Priority</span>
+                <strong>{{ chart_stats.low }}</strong>
+              </li>
+            </ul>
+          </div>
+        </div>
+      {% else %}
+        <div class="text-center text-muted small py-3">
+          No study tasks added yet. Add a task in the Study Planner to see your progress chart.
+        </div>
+      {% endif %}
+
+      {% if due_soon_tasks %}
+      <hr class="my-3">
+      <div class="small fw-bold text-uppercase text-muted mb-2">Due Soon</div>
+      <div class="d-flex flex-column gap-2">
+        {% for task in due_soon_tasks %}
+        <div class="d-flex align-items-center justify-content-between p-2 rounded-3 bg-light">
+          <div class="me-2 text-truncate">
+            <div class="fw-semibold small text-truncate">{{ task.title }}</div>
+            <div class="text-muted" style="font-size: 0.74rem;">Due {{ task.deadline|format_date_pretty }}</div>
+          </div>
+          <form action="{{ url_for('toggle_task', task_id=task.id) }}" method="post" class="flex-shrink-0">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="next" value="{{ url_for('dashboard') }}">
+            <button type="submit" class="btn btn-sm btn-outline-success rounded-pill" title="Mark Completed">
+              <i class="fa-solid fa-check"></i>
+            </button>
+          </form>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Latest College Notices -->
+    <div class="sc-card p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h5 class="fw-bold mb-0">Latest College Notices</h5>
+          <small class="text-muted">Official campus announcements</small>
+        </div>
+        <a href="{{ url_for('notices') }}" class="btn btn-sc-outline btn-sm">All Notices</a>
+      </div>
+
+      {% if latest_notices %}
+        <div class="d-flex flex-column gap-3">
+          {% for n in latest_notices %}
+          <div class="border-bottom pb-2">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <span class="sc-badge-soft {% if n.priority == 'Urgent' %}badge-urgent{% elif n.priority == 'Important' %}badge-important{% else %}badge-normal{% endif %}">
+                {{ n.priority }}
+              </span>
+              <small class="text-muted">{{ n.created_at|format_date_pretty }}</small>
+            </div>
+            <div class="fw-semibold text-dark">{{ n.title }}</div>
+            <div class="small text-muted text-truncate">{{ n.description }}</div>
+          </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="text-center text-muted small py-3">No notices published yet.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if total_tasks_count > 0 %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const ctx = document.getElementById("studentTaskChart");
+    if (!ctx) return;
+    new Chart(ctx, {
+      type: "doughnut",
+      data: {
+        labels: ["Completed", "High Pending", "Medium Pending", "Low Pending"],
+        datasets: [{
+          data: [
+            {{ chart_stats.completed }},
+            {{ chart_stats.high }},
+            {{ chart_stats.medium }},
+            {{ chart_stats.low }}
+          ],
+          backgroundColor: ["#16a34a", "#dc2626", "#f59e0b", "#2563eb"],
+          borderWidth: 0
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: "68%",
+        plugins: { legend: { display: false } }
+      }
+    });
+  });
+</script>
+{% endif %}
+{% endblock %}

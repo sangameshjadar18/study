@@ -1,0 +1,239 @@
+{% extends "base.html" %}
+{% block title %}Notice Board | Smart Campus{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h3 class="fw-bold mb-1">
+      <i class="fa-solid fa-bullhorn text-primary me-2"></i>Campus Notice Board
+    </h3>
+    <p class="text-muted mb-0">Official circulars, examination schedules, and academic updates.</p>
+  </div>
+  {% if current_user.is_admin %}
+  <button type="button" class="btn btn-sc-primary" data-bs-toggle="modal" data-bs-target="#addNoticeModal">
+    <i class="fa-solid fa-plus me-2"></i>Publish Notice
+  </button>
+  {% endif %}
+</div>
+
+<!-- Search & Filter Bar -->
+<div class="sc-card p-3 mb-4">
+  <form method="get" action="{{ url_for('notices') }}" class="row g-2 align-items-end">
+    <div class="col-md-5">
+      <label class="form-label small fw-semibold text-muted mb-1">Search Notices</label>
+      <input type="search" name="q" value="{{ search_query }}" class="form-control"
+             placeholder="Search by keyword or title...">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold text-muted mb-1">Category</label>
+      <select name="category" class="form-select">
+        <option value="All" {% if selected_category == 'All' %}selected{% endif %}>All Categories</option>
+        {% for cat in notice_categories %}
+        <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold text-muted mb-1">Priority</label>
+      <select name="priority" class="form-select">
+        <option value="All" {% if selected_priority == 'All' %}selected{% endif %}>All Priorities</option>
+        {% for pri in notice_priorities %}
+        <option value="{{ pri }}" {% if selected_priority == pri %}selected{% endif %}>{{ pri }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2 d-flex gap-2">
+      <button type="submit" class="btn btn-sc-primary w-100">Filter</button>
+      <a href="{{ url_for('notices') }}" class="btn btn-sc-outline" title="Reset Filters">
+        <i class="fa-solid fa-rotate-left"></i>
+      </a>
+    </div>
+  </form>
+</div>
+
+{% if notices %}
+<div class="row g-4">
+  {% for notice in notices %}
+  <div class="col-md-6 col-xl-4">
+    <div class="sc-card sc-card-hover p-4 h-100 d-flex flex-column justify-content-between">
+      <div>
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <span class="sc-badge-soft {% if notice.priority == 'Urgent' %}badge-urgent{% elif notice.priority == 'Important' %}badge-important{% else %}badge-normal{% endif %}">
+            <i class="fa-solid fa-circle-dot"></i>{{ notice.priority }}
+          </span>
+          <span class="sc-badge-soft badge-purple">{{ notice.category }}</span>
+        </div>
+        <h5 class="fw-bold mb-2">{{ notice.title }}</h5>
+        <p class="text-muted small mb-3" style="display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;">
+          {{ notice.description }}
+        </p>
+      </div>
+
+      <div>
+        <div class="d-flex justify-content-between align-items-center text-muted small mb-3 pt-2 border-top">
+          <span><i class="fa-regular fa-calendar me-1"></i>{{ notice.created_at|format_date_pretty }}</span>
+          <span><i class="fa-regular fa-user me-1"></i>{{ notice.author.name if notice.author else 'Admin' }}</span>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+          <button type="button" class="btn btn-sm btn-sc-outline flex-grow-1"
+                  data-bs-toggle="modal" data-bs-target="#noticeDetailModal"
+                  data-notice-title="{{ notice.title }}"
+                  data-notice-priority="{{ notice.priority }}"
+                  data-notice-meta="{{ notice.category }} • Published {{ notice.created_at|format_date_pretty }} by {{ notice.author.name if notice.author else 'Administration' }}"
+                  data-notice-body="{{ notice.description }}">
+            <i class="fa-regular fa-eye me-1"></i>Read Full Notice
+          </button>
+
+          {% if current_user.is_admin %}
+          <button type="button" class="btn btn-sm btn-sc-outline"
+                  data-bs-toggle="modal" data-bs-target="#editNoticeModal"
+                  data-edit-notice-url="{{ url_for('edit_notice', notice_id=notice.id) }}"
+                  data-title="{{ notice.title }}"
+                  data-description="{{ notice.description }}"
+                  data-category="{{ notice.category }}"
+                  data-priority="{{ notice.priority }}">
+            <i class="fa-regular fa-pen-to-square"></i>
+          </button>
+          <button type="button" class="btn btn-sm btn-outline-danger rounded-3"
+                  data-delete-url="{{ url_for('delete_notice', notice_id=notice.id) }}"
+                  data-delete-label="{{ notice.title }}"
+                  data-delete-next="{{ url_for('notices') }}">
+            <i class="fa-regular fa-trash-can"></i>
+          </button>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="sc-empty-state">
+  <div class="sc-empty-icon"><i class="fa-regular fa-newspaper"></i></div>
+  <h5 class="fw-bold">No Notices Found</h5>
+  <p class="text-muted mb-3">No notices match your current search or filter criteria.</p>
+  <a href="{{ url_for('notices') }}" class="btn btn-sc-outline">Clear Filters</a>
+</div>
+{% endif %}
+
+<!-- Notice Detail Modal -->
+<div class="modal fade" id="noticeDetailModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content border-0 shadow-lg rounded-4">
+      <div class="modal-header border-0 pb-0">
+        <div>
+          <span class="sc-badge-soft mb-2" id="noticeDetailPriority">Normal</span>
+          <h4 class="modal-title fw-bold" id="noticeDetailTitle"></h4>
+          <div class="small text-muted mt-1" id="noticeDetailMeta"></div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body pt-3">
+        <div class="p-3 rounded-3 bg-light" id="noticeDetailBody" style="white-space: pre-line;"></div>
+      </div>
+      <div class="modal-footer border-0">
+        <button type="button" class="btn btn-sc-outline" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if current_user.is_admin %}
+<!-- Add Notice Modal -->
+<div class="modal fade" id="addNoticeModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg rounded-4">
+      <form method="post" action="{{ url_for('add_notice') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="next" value="{{ url_for('notices') }}">
+        <div class="modal-header border-0">
+          <h5 class="modal-title fw-bold">Publish Campus Notice</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Notice Title</label>
+            <input type="text" name="title" class="form-control" required placeholder="Enter notice headline">
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Category</label>
+              <select name="category" class="form-select">
+                {% for cat in notice_categories %}
+                <option value="{{ cat }}">{{ cat }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Priority</label>
+              <select name="priority" class="form-select">
+                {% for pri in notice_priorities %}
+                <option value="{{ pri }}">{{ pri }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+          <div class="mb-0">
+            <label class="form-label fw-semibold">Description</label>
+            <textarea name="description" rows="4" class="form-control" required placeholder="Full circular or announcement details..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer border-0">
+          <button type="button" class="btn btn-sc-outline" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-sc-primary">Publish Notice</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Notice Modal -->
+<div class="modal fade" id="editNoticeModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg rounded-4">
+      <form method="post" id="editNoticeForm" action="">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="next" value="{{ url_for('notices') }}">
+        <div class="modal-header border-0">
+          <h5 class="modal-title fw-bold">Edit Notice</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Notice Title</label>
+            <input type="text" name="title" id="editNoticeTitle" class="form-control" required>
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Category</label>
+              <select name="category" id="editNoticeCategory" class="form-select">
+                {% for cat in notice_categories %}
+                <option value="{{ cat }}">{{ cat }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Priority</label>
+              <select name="priority" id="editNoticePriority" class="form-select">
+                {% for pri in notice_priorities %}
+                <option value="{{ pri }}">{{ pri }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+          <div class="mb-0">
+            <label class="form-label fw-semibold">Description</label>
+            <textarea name="description" id="editNoticeDescription" rows="4" class="form-control" required></textarea>
+          </div>
+        </div>
+        <div class="modal-footer border-0">
+          <button type="button" class="btn btn-sc-outline" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-sc-primary">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

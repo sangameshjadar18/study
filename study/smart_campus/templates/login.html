@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Admin Login' if is_admin_portal else 'Student Login' }} | Smart Campus{% endblock %}
+
+{% block auth_content %}
+<div class="sc-auth-card">
+  <div class="row g-0">
+    <!-- Left Brand Panel -->
+    <div class="col-lg-5 sc-auth-brand-panel">
+      <div>
+        <div class="d-flex align-items-center gap-3 mb-4">
+          <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="Smart Campus Logo" width="46" height="46">
+          <div>
+            <h4 class="fw-bold mb-0">Smart Campus</h4>
+            <small class="text-info-emphasis" style="color: #bfdbfe !important;">College Companion Platform</small>
+          </div>
+        </div>
+        <h2 class="fw-bold mb-3" style="line-height: 1.25;">
+          {% if is_admin_portal %}
+            Campus Administration Command Center
+          {% else %}
+            Your Entire Academic Day in One Workspace
+          {% endif %}
+        </h2>
+        <p class="opacity-75 mb-4">
+          {% if is_admin_portal %}
+            Publish official notices, coordinate campus events, manage department timetables, and oversee student activity.
+          {% else %}
+            Track your weekly timetable, stay ahead on study deadlines, read verified campus notices, and discover college events.
+          {% endif %}
+        </p>
+      </div>
+
+      <div class="sc-demo-box">
+        <div class="fw-semibold mb-2">
+          <i class="fa-solid fa-key me-1"></i> Demo {{ 'Administrator' if is_admin_portal else 'Student' }} Account
+        </div>
+        {% if is_admin_portal %}
+          <div class="mb-1">Email: <code>admin@smartcampus.edu</code></div>
+          <div class="mb-2">Password: <code>Admin@123</code></div>
+          <button type="button" class="btn btn-sm btn-light fw-semibold rounded-pill px-3"
+                  data-fill-email="admin@smartcampus.edu" data-fill-password="Admin@123">
+            Auto-fill Admin Demo
+          </button>
+        {% else %}
+          <div class="mb-1">Email: <code>aarav@smartcampus.edu</code></div>
+          <div class="mb-2">Password: <code>Student@123</code></div>
+          <button type="button" class="btn btn-sm btn-light fw-semibold rounded-pill px-3"
+                  data-fill-email="aarav@smartcampus.edu" data-fill-password="Student@123">
+            Auto-fill Student Demo
+          </button>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Right Form Panel -->
+    <div class="col-lg-7 p-4 p-md-5">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+          <span class="sc-badge-soft {{ 'badge-purple' if is_admin_portal else 'badge-normal' }} mb-2">
+            <i class="fa-solid {{ 'fa-shield-halved' if is_admin_portal else 'fa-graduation-cap' }}"></i>
+            {{ 'Administrator Portal' if is_admin_portal else 'Student Portal' }}
+          </span>
+          <h3 class="fw-bold mb-0">{{ 'Admin Sign In' if is_admin_portal else 'Welcome Back' }}</h3>
+        </div>
+        <div class="btn-group btn-group-sm" role="group" aria-label="Portal Switch">
+          <a href="{{ url_for('login') }}"
+             class="btn {{ 'btn-primary' if not is_admin_portal else 'btn-outline-secondary' }}">Student</a>
+          <a href="{{ url_for('admin_login') }}"
+             class="btn {{ 'btn-primary' if is_admin_portal else 'btn-outline-secondary' }}">Admin</a>
+        </div>
+      </div>
+
+      <form method="post" action="{{ url_for('admin_login' if is_admin_portal else 'login') }}" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="mb-3">
+          <label for="loginEmail" class="form-label fw-semibold">College Email Address</label>
+          <div class="input-group">
+            <span class="input-group-text bg-light"><i class="fa-regular fa-envelope text-muted"></i></span>
+            <input type="email" class="form-control form-control-lg" id="loginEmail" name="email"
+                   placeholder="{{ 'admin@smartcampus.edu' if is_admin_portal else 'student@smartcampus.edu' }}" required>
+          </div>
+        </div>
+
+        <div class="mb-4">
+          <label for="loginPassword" class="form-label fw-semibold">Password</label>
+          <div class="input-group">
+            <span class="input-group-text bg-light"><i class="fa-solid fa-lock text-muted"></i></span>
+            <input type="password" class="form-control form-control-lg" id="loginPassword" name="password"
+                   placeholder="Enter your password" required>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-sc-primary w-100 py-2 fs-6 mb-3">
+          <i class="fa-solid fa-right-to-bracket me-2"></i>
+          {{ 'Sign In to Admin Console' if is_admin_portal else 'Sign In to Dashboard' }}
+        </button>
+      </form>
+
+      {% if not is_admin_portal %}
+      <div class="text-center text-muted small mt-3">
+        New to Smart Campus?
+        <a href="{{ url_for('register') }}" class="fw-semibold text-decoration-none" style="color: var(--sc-purple);">
+          Create a student account
+        </a>
+      </div>
+      {% else %}
+      <div class="text-center text-muted small mt-3">
+        Are you a student?
+        <a href="{{ url_for('login') }}" class="fw-semibold text-decoration-none" style="color: var(--sc-navy-light);">
+          Return to Student Login
+        </a>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

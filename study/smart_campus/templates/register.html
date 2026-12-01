@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Student Registration | Smart Campus{% endblock %}
+
+{% block auth_content %}
+<div class="sc-auth-card">
+  <div class="row g-0">
+    <div class="col-lg-4 sc-auth-brand-panel">
+      <div>
+        <div class="d-flex align-items-center gap-3 mb-4">
+          <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="Smart Campus Logo" width="44" height="44">
+          <div>
+            <h5 class="fw-bold mb-0">Smart Campus</h5>
+            <small style="color: #bfdbfe;">Student Onboarding</small>
+          </div>
+        </div>
+        <h3 class="fw-bold mb-3">Join Your Digital Campus</h3>
+        <p class="opacity-75 small mb-4">
+          Create your verified student profile to sync your class schedule, organize study tasks, and never miss important college announcements.
+        </p>
+      </div>
+      <div class="sc-demo-box">
+        <div class="fw-semibold mb-1"><i class="fa-solid fa-shield-check me-1"></i> Secure Academic Account</div>
+        <div class="opacity-75">Passwords are encrypted using Werkzeug cryptographic hashing and stored securely.</div>
+      </div>
+    </div>
+
+    <div class="col-lg-8 p-4 p-md-5">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+          <h3 class="fw-bold mb-1">Student Registration</h3>
+          <p class="text-muted small mb-0">Fill in your academic details to get started.</p>
+        </div>
+        <a href="{{ url_for('login') }}" class="btn btn-sc-outline btn-sm">Sign In Instead</a>
+      </div>
+
+      <form method="post" action="{{ url_for('register') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label for="regName" class="form-label fw-semibold">Full Name</label>
+            <input type="text" class="form-control" id="regName" name="name"
+                   value="{{ form.get('name', '') }}" placeholder="e.g. Ananya Verma" required>
+          </div>
+          <div class="col-md-6">
+            <label for="regStudentId" class="form-label fw-semibold">Student ID / Roll No.</label>
+            <input type="text" class="form-control" id="regStudentId" name="student_id"
+                   value="{{ form.get('student_id', '') }}" placeholder="e.g. CS2025014" required>
+          </div>
+          <div class="col-12">
+            <label for="regEmail" class="form-label fw-semibold">College Email</label>
+            <input type="email" class="form-control" id="regEmail" name="email"
+                   value="{{ form.get('email', '') }}" placeholder="name@smartcampus.edu" required>
+          </div>
+          <div class="col-md-7">
+            <label for="regCourse" class="form-label fw-semibold">Course / Program</label>
+            <input type="text" class="form-control" id="regCourse" name="course"
+                   value="{{ form.get('course', '') }}" placeholder="e.g. B.Tech Computer Science" required>
+          </div>
+          <div class="col-md-5">
+            <label for="regSemester" class="form-label fw-semibold">Semester</label>
+            <select class="form-select" id="regSemester" name="semester" required>
+              <option value="" disabled {% if not form.get('semester') %}selected{% endif %}>Select semester</option>
+              {% for s in ['Semester 1','Semester 2','Semester 3','Semester 4','Semester 5','Semester 6','Semester 7','Semester 8'] %}
+              <option value="{{ s }}" {% if form.get('semester') == s %}selected{% endif %}>{{ s }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label for="regPassword" class="form-label fw-semibold">Password</label>
+            <input type="password" class="form-control" id="regPassword" name="password"
+                   placeholder="Minimum 6 characters" minlength="6" required>
+          </div>
+          <div class="col-md-6">
+            <label for="regConfirm" class="form-label fw-semibold">Confirm Password</label>
+            <input type="password" class="form-control" id="regConfirm" name="confirm_password"
+                   placeholder="Re-enter password" minlength="6" required>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-sc-primary w-100 py-2 mt-4 fw-semibold">
+          <i class="fa-solid fa-user-plus me-2"></i>Create Student Account
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

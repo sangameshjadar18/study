@@ -1,0 +1,229 @@
+{% extends "base.html" %}
+{% block title %}College Events | Smart Campus{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h3 class="fw-bold mb-1">
+      <i class="fa-solid fa-calendar-days text-primary me-2"></i>College Events
+    </h3>
+    <p class="text-muted mb-0">Explore upcoming symposiums, technical workshops, cultural fests, and past highlights.</p>
+  </div>
+  {% if current_user.is_admin %}
+  <button type="button" class="btn btn-sc-primary" data-bs-toggle="modal" data-bs-target="#addEventModal">
+    <i class="fa-solid fa-plus me-2"></i>Add Event
+  </button>
+  {% endif %}
+</div>
+
+<!-- Filter & Tabs -->
+<div class="sc-card p-3 mb-4">
+  <div class="row g-3 align-items-center">
+    <div class="col-lg-5">
+      <div class="d-flex flex-wrap gap-2">
+        <a href="{{ url_for('events', status='upcoming', category=selected_category, q=search_query) }}"
+           class="btn btn-sm rounded-pill px-3 {{ 'btn-sc-primary' if status_filter == 'upcoming' else 'btn-sc-outline' }}">
+          Upcoming ({{ upcoming_count }})
+        </a>
+        <a href="{{ url_for('events', status='past', category=selected_category, q=search_query) }}"
+           class="btn btn-sm rounded-pill px-3 {{ 'btn-sc-primary' if status_filter == 'past' else 'btn-sc-outline' }}">
+          Past Events ({{ past_count }})
+        </a>
+        <a href="{{ url_for('events', status='all', category=selected_category, q=search_query) }}"
+           class="btn btn-sm rounded-pill px-3 {{ 'btn-sc-primary' if status_filter == 'all' else 'btn-sc-outline' }}">
+          All
+        </a>
+      </div>
+    </div>
+    <div class="col-lg-7">
+      <form method="get" action="{{ url_for('events') }}" class="row g-2">
+        <input type="hidden" name="status" value="{{ status_filter }}">
+        <div class="col-sm-6">
+          <input type="search" name="q" value="{{ search_query }}" class="form-control form-control-sm"
+                 placeholder="Search event title or venue...">
+        </div>
+        <div class="col-sm-4">
+          <select name="category" class="form-select form-select-sm">
+            <option value="All" {% if selected_category == 'All' %}selected{% endif %}>All Categories</option>
+            {% for cat in event_categories %}
+            <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-sm-2">
+          <button type="submit" class="btn btn-sm btn-sc-primary w-100">Apply</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{% if events %}
+<div class="row g-4">
+  {% for ev in events %}
+  {% set is_past = ev.event_date < today_date %}
+  <div class="col-md-6 col-xl-4">
+    <div class="sc-card sc-card-hover overflow-hidden h-100 d-flex flex-column justify-content-between">
+      <div>
+        <div class="px-4 py-3 text-white d-flex justify-content-between align-items-center"
+             style="background: {{ 'linear-gradient(135deg, #475569, #64748b)' if is_past else 'linear-gradient(135deg, #1e3a8a, #6d28d9)' }};">
+          <span class="badge bg-white text-dark rounded-pill px-3 py-1 fw-semibold">{{ ev.category }}</span>
+          <span class="small fw-semibold">
+            {{ 'Completed' if is_past else 'Upcoming' }}
+          </span>
+        </div>
+        <div class="p-4">
+          <h5 class="fw-bold mb-2">{{ ev.title }}</h5>
+          <p class="text-muted small mb-3">{{ ev.description }}</p>
+          <div class="d-flex flex-column gap-2 small">
+            <div><i class="fa-regular fa-calendar text-primary me-2"></i><strong>Date:</strong> {{ ev.event_date|format_date_pretty }}</div>
+            <div><i class="fa-regular fa-clock text-primary me-2"></i><strong>Time:</strong> {{ ev.event_time|format_time_12h }}</div>
+            <div><i class="fa-solid fa-location-dot text-primary me-2"></i><strong>Venue:</strong> {{ ev.venue }}</div>
+          </div>
+        </div>
+      </div>
+
+      {% if current_user.is_admin %}
+      <div class="px-4 pb-4 pt-2 border-top d-flex gap-2">
+        <button type="button" class="btn btn-sm btn-sc-outline flex-grow-1"
+                data-bs-toggle="modal" data-bs-target="#editEventModal"
+                data-edit-event-url="{{ url_for('edit_event', event_id=ev.id) }}"
+                data-title="{{ ev.title }}"
+                data-description="{{ ev.description }}"
+                data-date="{{ ev.event_date.isoformat() }}"
+                data-time="{{ ev.event_time }}"
+                data-venue="{{ ev.venue }}"
+                data-category="{{ ev.category }}">
+          <i class="fa-regular fa-pen-to-square me-1"></i>Edit
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-danger rounded-3"
+                data-delete-url="{{ url_for('delete_event', event_id=ev.id) }}"
+                data-delete-label="{{ ev.title }}"
+                data-delete-next="{{ url_for('events', status=status_filter) }}">
+          <i class="fa-regular fa-trash-can me-1"></i>Delete
+        </button>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="sc-empty-state">
+  <div class="sc-empty-icon"><i class="fa-regular fa-calendar-check"></i></div>
+  <h5 class="fw-bold">No Events Found</h5>
+  <p class="text-muted mb-3">Try switching between Upcoming and Past events or clearing your filters.</p>
+  <a href="{{ url_for('events', status='all') }}" class="btn btn-sc-outline">View All Events</a>
+</div>
+{% endif %}
+
+{% if current_user.is_admin %}
+<!-- Add Event Modal -->
+<div class="modal fade" id="addEventModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg rounded-4">
+      <form method="post" action="{{ url_for('add_event') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="next" value="{{ url_for('events', status=status_filter) }}">
+        <div class="modal-header border-0">
+          <h5 class="modal-title fw-bold">Create College Event</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Event Title</label>
+            <input type="text" name="title" class="form-control" required placeholder="e.g. Robotics Innovation Expo">
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Category</label>
+              <select name="category" class="form-select">
+                {% for cat in event_categories %}
+                <option value="{{ cat }}">{{ cat }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Venue</label>
+              <input type="text" name="venue" class="form-control" required placeholder="e.g. Main Auditorium">
+            </div>
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Event Date</label>
+              <input type="date" name="event_date" class="form-control" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Event Time</label>
+              <input type="time" name="event_time" class="form-control" required>
+            </div>
+          </div>
+          <div class="mb-0">
+            <label class="form-label fw-semibold">Description</label>
+            <textarea name="description" rows="3" class="form-control" required placeholder="Event agenda and details..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer border-0">
+          <button type="button" class="btn btn-sc-outline" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-sc-primary">Create Event</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Event Modal -->
+<div class="modal fade" id="editEventModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg rounded-4">
+      <form method="post" id="editEventForm" action="">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="next" value="{{ url_for('events', status=status_filter) }}">
+        <div class="modal-header border-0">
+          <h5 class="modal-title fw-bold">Edit College Event</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Event Title</label>
+            <input type="text" name="title" id="editEventTitle" class="form-control" required>
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Category</label>
+              <select name="category" id="editEventCategory" class="form-select">
+                {% for cat in event_categories %}
+                <option value="{{ cat }}">{{ cat }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Venue</label>
+              <input type="text" name="venue" id="editEventVenue" class="form-control" required>
+            </div>
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Event Date</label>
+              <input type="date" name="event_date" id="editEventDate" class="form-control" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Event Time</label>
+              <input type="time" name="event_time" id="editEventTime" class="form-control" required>
+            </div>
+          </div>
+          <div class="mb-0">
+            <label class="form-label fw-semibold">Description</label>
+            <textarea name="description" id="editEventDescription" rows="3" class="form-control" required></textarea>
+          </div>
+        </div>
+        <div class="modal-footer border-0">
+          <button type="button" class="btn btn-sc-outline" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-sc-primary">Update Event</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

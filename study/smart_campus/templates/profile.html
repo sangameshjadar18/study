@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}My Profile | Smart Campus{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <h3 class="fw-bold mb-1">
+    <i class="fa-solid fa-user-circle text-primary me-2"></i>Account Profile
+  </h3>
+  <p class="text-muted mb-0">Manage your personal details, academic metadata, and account security.</p>
+</div>
+
+<div class="row g-4">
+  <!-- Profile Summary Card -->
+  <div class="col-lg-4">
+    <div class="sc-card p-4 text-center">
+      <div class="sc-avatar sc-avatar-lg mx-auto mb-3">{{ current_user.name[:2].upper() }}</div>
+      <h4 class="fw-bold mb-1">{{ current_user.name }}</h4>
+      <p class="text-muted small mb-2">{{ current_user.email }}</p>
+      <span class="sc-badge-soft {{ 'badge-purple' if current_user.is_admin else 'badge-normal' }} mb-3">
+        {{ 'Campus Administrator' if current_user.is_admin else 'Student Account' }}
+      </span>
+
+      <div class="border-top pt-3 text-start small d-flex flex-column gap-2">
+        <div class="d-flex justify-content-between">
+          <span class="text-muted">ID Number</span>
+          <strong>{{ current_user.student_id or 'N/A' }}</strong>
+        </div>
+        <div class="d-flex justify-content-between">
+          <span class="text-muted">Department / Course</span>
+          <strong>{{ current_user.course or 'N/A' }}</strong>
+        </div>
+        <div class="d-flex justify-content-between">
+          <span class="text-muted">Semester / Role</span>
+          <strong>{{ current_user.semester or current_user.role|title }}</strong>
+        </div>
+        <div class="d-flex justify-content-between">
+          <span class="text-muted">Member Since</span>
+          <strong>{{ current_user.created_at|format_date_pretty }}</strong>
+        </div>
+      </div>
+
+      {% if not current_user.is_admin %}
+      <div class="row g-2 mt-3 pt-3 border-top">
+        <div class="col-4">
+          <div class="p-2 rounded-3 bg-light">
+            <div class="fw-bold fs-5">{{ stats.total_tasks }}</div>
+            <div class="text-muted" style="font-size: 0.72rem;">Tasks</div>
+          </div>
+        </div>
+        <div class="col-4">
+          <div class="p-2 rounded-3 bg-light">
+            <div class="fw-bold fs-5 text-success">{{ stats.completed_tasks }}</div>
+            <div class="text-muted" style="font-size: 0.72rem;">Done</div>
+          </div>
+        </div>
+        <div class="col-4">
+          <div class="p-2 rounded-3 bg-light">
+            <div class="fw-bold fs-5 text-primary">{{ stats.pending_tasks }}</div>
+            <div class="text-muted" style="font-size: 0.72rem;">Pending</div>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Edit Profile & Change Password -->
+  <div class="col-lg-8 d-flex flex-column gap-4">
+    <div class="sc-card p-4">
+      <h5 class="fw-bold mb-3">Edit Profile Details</h5>
+      <form method="post" action="{{ url_for('profile') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="update_profile">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">Full Name</label>
+            <input type="text" name="name" class="form-control" value="{{ current_user.name }}" required>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">Email Address</label>
+            <input type="email" class="form-control bg-light" value="{{ current_user.email }}" disabled>
+          </div>
+          {% if not current_user.is_admin %}
+          <div class="col-md-4">
+            <label class="form-label fw-semibold">Student ID</label>
+            <input type="text" name="student_id" class="form-control" value="{{ current_user.student_id or '' }}" required>
+          </div>
+          <div class="col-md-5">
+            <label class="form-label fw-semibold">Course / Program</label>
+            <input type="text" name="course" class="form-control" value="{{ current_user.course or '' }}" required>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label fw-semibold">Semester</label>
+            <select name="semester" class="form-select" required>
+              {% for s in ['Semester 1','Semester 2','Semester 3','Semester 4','Semester 5','Semester 6','Semester 7','Semester 8'] %}
+              <option value="{{ s }}" {% if current_user.semester == s %}selected{% endif %}>{{ s }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          {% endif %}
+        </div>
+        <div class="mt-4">
+          <button type="submit" class="btn btn-sc-primary">
+            <i class="fa-solid fa-floppy-disk me-2"></i>Save Profile Changes
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <div class="sc-card p-4">
+      <h5 class="fw-bold mb-3">Change Password</h5>
+      <form method="post" action="{{ url_for('profile') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="change_password">
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label class="form-label fw-semibold">Current Password</label>
+            <input type="password" name="current_password" class="form-control" required>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-semibold">New Password</label>
+            <input type="password" name="new_password" class="form-control" minlength="6" required>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-semibold">Confirm New Password</label>
+            <input type="password" name="confirm_password" class="form-control" minlength="6" required>
+          </div>
+        </div>
+        <div class="mt-4">
+          <button type="submit" class="btn btn-sc-outline">
+            <i class="fa-solid fa-key me-2"></i>Update Password
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

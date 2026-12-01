@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Search Results | Smart Campus{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h3 class="fw-bold mb-1">
+      <i class="fa-solid fa-magnifying-glass text-primary me-2"></i>Search Results for "{{ query }}"
+    </h3>
+    <p class="text-muted mb-0">
+      Found {{ matched_notices|length }} notices, {{ matched_events|length }} events, {{ matched_timetable|length }} classes{% if not current_user.is_admin %}, and {{ matched_tasks|length }} study tasks{% endif %}.
+    </p>
+  </div>
+</div>
+
+{% if not matched_notices and not matched_events and not matched_timetable and not matched_tasks %}
+  <div class="sc-empty-state">
+    <div class="sc-empty-icon"><i class="fa-solid fa-magnifying-glass"></i></div>
+    <h5 class="fw-bold">No Matching Records</h5>
+    <p class="text-muted mb-3">Try searching with a different keyword such as "Exam", "Hackathon", or a subject name.</p>
+    <a href="{{ url_for('admin_dashboard' if current_user.is_admin else 'dashboard') }}" class="btn btn-sc-primary">Back to Dashboard</a>
+  </div>
+{% else %}
+  <div class="row g-4">
+    {% if matched_notices %}
+    <div class="col-lg-6">
+      <div class="sc-card p-4 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold mb-0">Notices ({{ matched_notices|length }})</h5>
+          <a href="{{ url_for('notices', q=query) }}" class="btn btn-sm btn-sc-outline">View in Notice Board</a>
+        </div>
+        {% for n in matched_notices %}
+        <div class="border-bottom pb-2 mb-2">
+          <div class="fw-semibold">{{ n.title }}</div>
+          <div class="small text-muted">{{ n.category }} • {{ n.priority }} • {{ n.created_at|format_date_pretty }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    {% if matched_events %}
+    <div class="col-lg-6">
+      <div class="sc-card p-4 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold mb-0">College Events ({{ matched_events|length }})</h5>
+          <a href="{{ url_for('events', status='all', q=query) }}" class="btn btn-sm btn-sc-outline">View in Events</a>
+        </div>
+        {% for ev in matched_events %}
+        <div class="border-bottom pb-2 mb-2">
+          <div class="fw-semibold">{{ ev.title }}</div>
+          <div class="small text-muted">{{ ev.event_date|format_date_pretty }} • {{ ev.venue }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    {% if matched_timetable %}
+    <div class="col-lg-6">
+      <div class="sc-card p-4 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold mb-0">Timetable ({{ matched_timetable|length }})</h5>
+          <a href="{{ url_for('timetable') }}" class="btn btn-sm btn-sc-outline">Full Timetable</a>
+        </div>
+        {% for slot in matched_timetable %}
+        <div class="border-bottom pb-2 mb-2">
+          <div class="fw-semibold">{{ slot.subject }} ({{ slot.day }})</div>
+          <div class="small text-muted">{{ slot.faculty }} • {{ slot.classroom }} • {{ slot.start_time|format_time_12h }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    {% if matched_tasks %}
+    <div class="col-lg-6">
+      <div class="sc-card p-4 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold mb-0">My Study Tasks ({{ matched_tasks|length }})</h5>
+          <a href="{{ url_for('planner', q=query) }}" class="btn btn-sm btn-sc-outline">Open Planner</a>
+        </div>
+        {% for t in matched_tasks %}
+        <div class="border-bottom pb-2 mb-2">
+          <div class="fw-semibold">{{ t.title }}</div>
+          <div class="small text-muted">{{ t.status }} • {{ t.priority }} • Due {{ t.deadline|format_date_pretty }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+{% endif %}
+{% endblock %}
